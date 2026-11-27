@@ -88,14 +88,35 @@ body.app-navbar-hidden .app-navbar {
     padding-bottom: .25rem;
 }
 
-#view-title {
+.sidebar-toggle {
     cursor: pointer;
     user-select: none;
     flex: 0 1 auto;
     align-self: stretch; /* same height as the button group */
     display: flex;
     align-items: center;
+    gap: .4rem;
     min-width: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--tabernacle-gold);
+}
+
+.sidebar-toggle > i {
+    flex: none;
+    font-size: .75rem;
+}
+
+.sidebar-toggle[aria-expanded="true"] > i {
+    transform: rotate(180deg);
+}
+
+#view-title {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     font-size: 1.25rem;
     font-weight: 700;
     line-height: 1.2;
@@ -153,6 +174,35 @@ body.app-navbar-hidden .app-navbar {
     #note-tabs .nav-link {
         padding-left: .4rem;
         padding-right: .4rem;
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .sidebar-toggle,
+    #view-menu .btn,
+    #search-input {
+        min-height: 44px;
+    }
+
+    .sidebar-toggle {
+        min-width: 44px;
+    }
+
+    #view-menu .btn {
+        min-width: 44px;
+    }
+
+    #view-menu {
+        flex: 0 1 auto;
+        min-width: 0;
+    }
+
+    #content-navbar:has(#note-tabs) #view-menu {
+        flex: 0 0 auto;
+    }
+
+    #search-input {
+        min-width: 0;
     }
 
     /* icon-only buttons; text-only buttons (e.g. version dropdown) keep their label */
@@ -163,5 +213,15 @@ body.app-navbar-hidden .app-navbar {
     #view-menu .btn > i {
         font-size: .875rem;
         line-height: 1.5;
+    }
+}
+
+@media (max-width: 359.98px) {
+    #content-navbar:has(#note-tabs) .content-toolbar {
+        flex-wrap: wrap;
+    }
+
+    #content-navbar:has(#note-tabs) .sidebar-toggle {
+        flex-basis: 100%;
     }
 }

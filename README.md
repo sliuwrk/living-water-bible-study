@@ -12,6 +12,10 @@ The NET passage API does not provide keyword search; select another version
 for keyword searches. Strong's-number search continues to use the existing
 provider.
 
+Use the book and chapter title to open the selector; it also supports keyboard
+navigation and Escape to close. The bookmarks/settings button opens bookmarks,
+reading history, and settings. The logo returns to the home page.
+
 Build the production JavaScript bundle with:
 
 ```powershell

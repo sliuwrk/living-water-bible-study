@@ -10,11 +10,14 @@ import { initNoteView, showNoteFor } from "./note.js";
 import { loadHistory } from "./store.js";
 
 const { viewContainer, viewRoot, viewBody, viewMenu, viewTitle, sidebar, menu, selectorOT, selectorNT } = dom;
+const sidebarToggle = document.getElementById("sidebar-toggle");
+const menuToggle = document.getElementById("menu-toggle");
 
 // ============================
 // STATE
 // ============================
 let currentView = "";
+let sidebarPinned = false;
 const desktopSidebar = window.matchMedia("(min-width: 768px)");
 
 // ============================
@@ -67,6 +70,7 @@ async function loadView(page, { fromPopState = false } = {}) {
         console.error(`Unable to load ${page} view:`, error);
         if (page === "bible") cancelBibleChapterLoad();
         currentView = "";
+        updateCurrentNavigation("");
         document.getElementById("content-navbar").hidden = false;
         viewTitle.textContent = "加载失败";
         viewMenu.replaceChildren();
@@ -76,6 +80,7 @@ async function loadView(page, { fromPopState = false } = {}) {
     if (loadId !== viewLoadId) return;
 
     currentView = page;
+    updateCurrentNavigation(page);
     document.getElementById("content-navbar").hidden = page === "home";
 
     const vw = document.createElement("div");
@@ -87,7 +92,7 @@ async function loadView(page, { fromPopState = false } = {}) {
     const body = vw.querySelector(`section[name="view-body"]`);
 
     // inject into layout
-    viewTitle.innerHTML = title ? title.innerHTML : "";
+    viewTitle.textContent = title ? title.textContent.trim() : "";
     viewMenu.innerHTML = menu ? menu.innerHTML : "";
     viewBody.innerHTML = body ? body.innerHTML : "";
 
@@ -98,6 +103,16 @@ async function loadView(page, { fromPopState = false } = {}) {
     if (page !== "bible") {
         window.scrollTo(0, scrollPositions[page] ?? 0);
     }
+}
+
+function updateCurrentNavigation(page) {
+    document.querySelectorAll(".app-navbar [data-action='load-content']").forEach(link => {
+        if (link.getAttribute("href") === `#${page}`) {
+            link.setAttribute("aria-current", "page");
+        } else {
+            link.removeAttribute("aria-current");
+        }
+    });
 }
 
 function initView(page, fromPopState) {
@@ -142,17 +157,15 @@ const actions = {
 
     "toggle-sidebar": (e) => {
         e.preventDefault();
-        if (desktopSidebar.matches) return;
-        sidebar.classList.toggle("collapsed");
-        // on mobile both panels overlay the content, so show one at a time
-        if (!sidebar.classList.contains("collapsed")) setMenuOpen(false);
+        const open = sidebar.classList.contains("collapsed") || !sidebarPinned;
+        setSidebarOpen(open, { pinned: open });
     },
 
     "toggle-menu": (e) => {
         e.preventDefault();
         const open = menu.classList.contains("collapsed");
         setMenuOpen(open);
-        if (open && !desktopSidebar.matches) sidebar.classList.add("collapsed");
+        if (open && !desktopSidebar.matches) setSidebarOpen(false);
     }
 };
 
@@ -201,12 +214,12 @@ function populateBooks() {
 function createBookBlock(book) {
     const chapters = Array.from(
         { length: book.chapters },
-        (_, i) => `<a data-chapter="${i + 1}" data-book="${book.id}">${i + 1}</a>`
+        (_, i) => `<button type="button" data-chapter="${i + 1}" data-book="${book.id}" aria-label="${book.name} 第 ${i + 1} 章">${i + 1}</button>`
     ).join("");
 
     return `
         <div class="book-wrapper">
-            <a class="book-item" data-book="${book.id}">${book.name}</a>
+            <button type="button" class="book-item" data-book="${book.id}" aria-controls="chapters-${book.id}" aria-expanded="false">${book.name}</button>
             <div class="chapter-box" id="chapters-${book.id}">
                 ${chapters}
             </div>
@@ -218,15 +231,26 @@ function createBookBlock(book) {
 // helpers
 // 
 function collapseUI() {
-    sidebar.classList.add("collapsed");
-    // on desktop the menu stays pinned beside the content until the brand is clicked
+    setSidebarOpen(false);
+    // on desktop the menu stays pinned beside the content until its button is clicked
     if (!desktopSidebar.matches) setMenuOpen(false);
 }
 
 function setMenuOpen(open) {
     menu.classList.toggle("collapsed", !open);
     document.body.classList.toggle("menu-open", open);
-    document.querySelector(".navbar-brand").setAttribute("aria-expanded", String(open));
+    menuToggle.setAttribute("aria-expanded", String(open));
+}
+
+function setSidebarOpen(open, { pinned = false } = {}) {
+    if (!open && sidebar.contains(document.activeElement)) {
+        sidebarToggle.focus({ preventScroll: true });
+    }
+    sidebarPinned = open && pinned;
+    sidebar.classList.toggle("collapsed", !open);
+    sidebar.inert = !open;
+    sidebarToggle.setAttribute("aria-expanded", String(open));
+    if (open && !desktopSidebar.matches) setMenuOpen(false);
 }
 
 function registerEvents() {
@@ -239,18 +263,19 @@ function registerEvents() {
         main.scrollIntoView();
     });
 
-    [viewTitle, sidebar].forEach(element => {
+    [sidebarToggle, sidebar].forEach(element => {
         element.addEventListener("pointerenter", (e) => {
             if (!desktopSidebar.matches || e.pointerType !== "mouse") return;
             window.clearTimeout(sidebarCloseTimer);
-            sidebar.classList.remove("collapsed");
+            if (sidebar.classList.contains("collapsed")) setSidebarOpen(true);
         });
 
         element.addEventListener("pointerleave", (e) => {
             if (!desktopSidebar.matches || e.pointerType !== "mouse") return;
             window.clearTimeout(sidebarCloseTimer);
             sidebarCloseTimer = window.setTimeout(() => {
-                if (desktopSidebar.matches) collapseUI();
+                if (desktopSidebar.matches && !sidebarPinned && !sidebar.contains(document.activeElement) &&
+                    document.activeElement !== sidebarToggle) collapseUI();
             }, 180);
         });
     });
@@ -314,17 +339,22 @@ function registerEvents() {
 
             // close all other chapter boxes
             document.querySelectorAll(".chapter-box").forEach(box => {
-                if (box.id !== `chapters-${idx}`) box.style.display = "none";
+                if (box.id !== `chapters-${idx}`) {
+                    box.style.display = "none";
+                    document.querySelector(`[aria-controls="${box.id}"]`).setAttribute("aria-expanded", "false");
+                }
             });
 
             // toggle this one
             const box = document.getElementById(`chapters-${idx}`);
-            box.style.display = box.style.display === "flex" ? "none" : "flex";
+            const open = box.style.display !== "flex";
+            box.style.display = open ? "flex" : "none";
+            selBook.setAttribute("aria-expanded", String(open));
             return;
         }
 
         // CHAPTER CLICK → navigate
-        const selChap = e.target.closest(".chapter-box a[data-chapter]");
+        const selChap = e.target.closest(".chapter-box button[data-chapter]");
         if (selChap) {
             const bookId = Number(selChap.dataset.book);
             const book = bibleBooks.find(b => b.id === bookId);
@@ -387,6 +417,11 @@ function registerEvents() {
     });
 
     document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !sidebar.classList.contains("collapsed")) {
+            setSidebarOpen(false);
+            sidebarToggle.focus();
+            return;
+        }
         // Ignore shortcuts when typing
         const tag = document.activeElement?.tagName;
         if (
@@ -431,6 +466,7 @@ function registerEvents() {
         const state = e.state;
         if (!state) return;
 
+        collapseUI();
         if (state.page !== "bible") {
             loadView(state.page);
             return;

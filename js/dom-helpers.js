@@ -53,7 +53,7 @@ export function stripHtml(html) {
 }
 
 export function setViewTitle(title) {
-    dom.viewTitle.innerHTML = `<div>${title}</div>`;
+    dom.viewTitle.innerHTML = `<span>${title}</span>`;
 }
 
 export function toSuperscript(num) {
