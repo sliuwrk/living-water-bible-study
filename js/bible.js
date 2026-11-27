@@ -1,7 +1,7 @@
 import { bibleVersions, booksByCname } from "./bible-books.js";
 import {
     appState, setCurrentBook, getChapter, addChapter,
-    setBackward, isBackward, pushStateBibleView,
+    pushStateBibleView,
     getVerseRange, getXrefs
 } from "./app-state.js";
 import { setViewTitle, convertFhlTags, parseCrossRefs, HIGHLIGHTS } from "./dom-helpers.js";
@@ -11,11 +11,16 @@ import { getBiblePlayer } from "./bible-player.js";
 let _viewEventsBound = false;
 let _viewContainer = null;
 let view = null;
+let chapterRequestId = 0;
+
+function cancelBibleChapterLoad() {
+    chapterRequestId++;
+}
 
 // ============================
 // ENTRY
 // ============================
-function initBibleView(container) {
+function initBibleView(container, { fromPopState = false } = {}) {
     if (!_viewContainer) {
         _viewContainer = container;
     }
@@ -24,7 +29,7 @@ function initBibleView(container) {
     view = getDom();
 
     updateLabels();
-    renderChapter();
+    renderChapter(fromPopState);
     registerEvents();
     initBootstrap();
 }
@@ -41,11 +46,11 @@ function getDom() {
 // ============================
 // RENDER
 // ============================
-function renderChapter() {
+function renderChapter(fromPopState = false) {
     const book = appState.currentBook;
     const chapter = appState.currentChapter;
 
-    fetchChapter(book.cname, chapter);
+    fetchChapter(book.cname, chapter, fromPopState);
 
     document.dispatchEvent(new CustomEvent("add-history", {
         detail: { book, chapter }
@@ -55,11 +60,11 @@ function renderChapter() {
 // ============================
 // FETCH CHAPTER
 // ============================
-function fetchChapter(cname, chapter) {
+function fetchChapter(cname, chapter, fromPopState) {
     setViewTitle(`<span>${appState.currentBook.name}</span> <small>第 ${chapter} 章</small>`);
     view.verseBox.innerHTML = `<p>加载中...</p>`;
 
-    fetchSingleChapter(cname, chapter);
+    fetchSingleChapter(cname, chapter, fromPopState);
 }
 
 function getCompareVersions() {
@@ -124,25 +129,31 @@ async function fetchVersionRecords(book, cname, chapter, version) {
         });
 }
 
-function finalizeChapterRender() {
+function finalizeChapterRender(fromPopState) {
     scrollToCurrentVerse();
 
-    if (!isBackward()) {
+    if (!fromPopState) {
         pushStateBibleView();
     }
-    setBackward(false);
 }
 
-function fetchSingleChapter(cname, chapter) {
+function fetchSingleChapter(cname, chapter, fromPopState) {
     const book = booksByCname[cname];
+    const requestId = ++chapterRequestId;
+    const verseBox = view.verseBox;
+    const isCurrentRequest = () => requestId === chapterRequestId &&
+        verseBox.isConnected;
     fetchVersionRecords(book, cname, chapter, appState.version)
         .then(record => {
+            if (!isCurrentRequest()) return;
             renderVerses(record);
             bindAudioButton();
-            finalizeChapterRender();
+            finalizeChapterRender(fromPopState);
         })
         .catch(() => {
-            view.verseBox.innerHTML = `<p>加载失败</p>`;
+            if (isCurrentRequest()) {
+                verseBox.innerHTML = `<p>加载失败</p>`;
+            }
         });
 }
 
@@ -451,4 +462,4 @@ function registerEvents() {
     }
 }
 
-export { initBibleView }
+export { initBibleView, cancelBibleChapterLoad }

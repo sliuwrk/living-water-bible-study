@@ -3,7 +3,7 @@
 import { bibleBooks, bookSections, sectionTitles } from "./bible-books.js";
 import { dom, selectHighlightColor, HIGHLIGHTS } from "./dom-helpers.js";
 import { appState, addSearch, setCurrentBook, loadSavedBook, popBibleView, getNoteInfo } from "./app-state.js";
-import { initBibleView } from "./bible.js";
+import { initBibleView, cancelBibleChapterLoad } from "./bible.js";
 import { initBookmarkView } from "./bookmark.js";
 import { initSearchView } from "./search.js";
 import { initNoteView, showNoteFor } from "./note.js";
@@ -26,15 +26,19 @@ let viewLoadId = 0;
 
 function navigate(page) {
     if (page != currentView) {
-        history.pushState({ page }, "", `#${page}`);
+        const state = page === "bible"
+            ? { page, bookId: appState.currentBook.id, chapter: appState.currentChapter, version: appState.version }
+            : { page };
+        history.pushState(state, "", `#${page}`);
     }
 
     loadView(page);
 }
 
 // LOAD VIEW (CORE SPA)
-async function loadView(page) {
+async function loadView(page, { fromPopState = false } = {}) {
     const loadId = ++viewLoadId;
+    if (page !== "bible") cancelBibleChapterLoad();
     if (page === currentView && page !== "bible") return;
 
     // save outgoing view scroll position
@@ -55,10 +59,24 @@ async function loadView(page) {
         viewTemplates.set(page, template);
     }
 
-    const html = await viewTemplates.get(page);
+    let html;
+    try {
+        html = await viewTemplates.get(page);
+    } catch (error) {
+        if (loadId !== viewLoadId) return;
+        console.error(`Unable to load ${page} view:`, error);
+        if (page === "bible") cancelBibleChapterLoad();
+        currentView = "";
+        document.getElementById("content-navbar").hidden = false;
+        viewTitle.textContent = "加载失败";
+        viewMenu.replaceChildren();
+        viewBody.innerHTML = '<p role="alert">页面加载失败，请检查网络连接后使用上方导航重试。</p>';
+        return;
+    }
     if (loadId !== viewLoadId) return;
 
     currentView = page;
+    document.getElementById("content-navbar").hidden = page === "home";
 
     const vw = document.createElement("div");
     vw.innerHTML = html;
@@ -74,7 +92,7 @@ async function loadView(page) {
     viewBody.innerHTML = body ? body.innerHTML : "";
 
     // init view AFTER DOM injection
-    initView(page);
+    initView(page, fromPopState);
 
     // restore saved scroll; bible manages its own via scrollToCurrentVerse()
     if (page !== "bible") {
@@ -82,10 +100,10 @@ async function loadView(page) {
     }
 }
 
-function initView(page) {
+function initView(page, fromPopState) {
     switch (page) {
         case "bible":
-            initBibleView(viewRoot);
+            initBibleView(viewRoot, { fromPopState });
             break;
 
         case "search":
@@ -214,6 +232,13 @@ function setMenuOpen(open) {
 function registerEvents() {
     let sidebarCloseTimer;
 
+    document.querySelector(".skip-link").addEventListener("click", (e) => {
+        e.preventDefault();
+        const main = document.getElementById("main");
+        main.focus({ preventScroll: true });
+        main.scrollIntoView();
+    });
+
     [viewTitle, sidebar].forEach(element => {
         element.addEventListener("pointerenter", (e) => {
             if (!desktopSidebar.matches || e.pointerType !== "mouse") return;
@@ -262,7 +287,11 @@ function registerEvents() {
     });
 
     document.addEventListener("go-to-bible", (e) => {
-        navigate("bible");
+        if (e.detail?.fromPopState) {
+            loadView("bible", { fromPopState: true });
+        } else {
+            navigate("bible");
+        }
         collapseUI();
     });
 
@@ -402,7 +431,7 @@ function registerEvents() {
         const state = e.state;
         if (!state) return;
 
-        if (state.page != currentView && state.page != "bible") {
+        if (state.page !== "bible") {
             loadView(state.page);
             return;
         }
@@ -427,6 +456,7 @@ function restoreSettings() {
 populateBooks();
 initBookmarkView();
 loadSavedBook();
-navigate("bible");
+const initialPage = (window.location.hash.match(/^#(home|bible|search|note)(?:\/|$)/) || [])[1] || "home";
+navigate(initialPage);
 registerEvents();
 restoreSettings();

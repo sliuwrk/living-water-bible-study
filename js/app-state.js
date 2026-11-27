@@ -2,8 +2,6 @@
 import { bibleBooks, booksByCname } from "./bible-books.js";
 import { stripHtml } from "./dom-helpers.js";
 
-let _inPopState = false;
-
 export const appState = {
     currentBook: bibleBooks[0],
     currentChapter: 1,
@@ -100,32 +98,33 @@ export function getNoteInfo() {
 //
 // nav history functions
 //
-export function isBackward() { return _inPopState; }
-export function setBackward(flag = true) { _inPopState = flag; }
-
 export function popBibleView(state) {
-    setBackward(true);
-
     const book = bibleBooks.find(b => b.id === state.bookId);
     if (book) {
         setCurrentBook(book, state.chapter);
         appState.version = state.version;
-
-        document.dispatchEvent(new CustomEvent("go-to-bible"));
     }
+    document.dispatchEvent(new CustomEvent("go-to-bible", { detail: { fromPopState: true } }));
 }
 
 export function pushStateBibleView() {
-    history.pushState(
-        {
-            page: "bible",
-            bookId: appState.currentBook.id,
-            chapter: appState.currentChapter,
-            version: appState.version
-        },
-        "",
-        `#bible/${appState.currentBook.id}/${appState.currentChapter}/${appState.version}`
-    );
+    const state = {
+        page: "bible",
+        bookId: appState.currentBook.id,
+        chapter: appState.currentChapter,
+        version: appState.version
+    };
+    const current = history.state;
+    const sameChapter = current?.page === state.page &&
+        current.bookId === state.bookId &&
+        current.chapter === state.chapter &&
+        current.version === state.version;
+    const url = `#bible/${state.bookId}/${state.chapter}/${state.version}`;
+    if (sameChapter) {
+        history.replaceState(state, "", url);
+    } else {
+        history.pushState(state, "", url);
+    }
 }
 
 export function loadSavedBook() {
