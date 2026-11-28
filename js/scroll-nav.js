@@ -1,6 +1,7 @@
 const appHeader = document.querySelector("#app-header");
 const contentNavbar = document.querySelector("#content-navbar");
-let lastScrollY = window.scrollY;
+const scrollThreshold = 12;
+let scrollAnchor = Math.max(0, window.scrollY);
 let panelTrackingFrame = 0;
 
 function updatePanelTop() {
@@ -31,13 +32,25 @@ function trackPanelTop() {
 }
 
 function handleScroll() {
-    const scrollY = Math.max(0, window.scrollY);
-    if (scrollY <= appHeader.offsetHeight || scrollY < lastScrollY) {
+    const maxScrollY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const scrollY = Math.min(maxScrollY, Math.max(0, window.scrollY));
+    if (scrollY <= appHeader.offsetHeight) {
         document.body.classList.remove("navbar-hidden");
-    } else if (scrollY > lastScrollY && !appHeader.querySelector(":focus-visible")) {
-        document.body.classList.add("navbar-hidden");
+        scrollAnchor = scrollY;
+    } else if (document.body.classList.contains("navbar-hidden")) {
+        scrollAnchor = Math.max(scrollAnchor, scrollY);
+        if (scrollAnchor - scrollY >= scrollThreshold) {
+            document.body.classList.remove("navbar-hidden");
+            scrollAnchor = scrollY;
+        }
+    } else {
+        scrollAnchor = Math.min(scrollAnchor, scrollY);
+        if (scrollY - scrollAnchor >= scrollThreshold &&
+            !appHeader.querySelector(":focus-visible")) {
+            document.body.classList.add("navbar-hidden");
+            scrollAnchor = scrollY;
+        }
     }
-    lastScrollY = scrollY;
     updatePanelTop();
 }
 
@@ -50,6 +63,7 @@ appHeader.addEventListener("transitionrun", trackPanelTop);
 contentNavbar.addEventListener("transitionrun", trackPanelTop);
 appHeader.addEventListener("focusin", () => {
     document.body.classList.remove("navbar-hidden");
+    scrollAnchor = Math.max(0, window.scrollY);
     updatePanelTop();
 });
 updatePanelTop();
