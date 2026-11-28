@@ -696,8 +696,6 @@ body:has(#view-body > .home-shell) {
 
 #view-body {
     width: 100%;
-    max-width: 1320px;
-    margin-inline: auto;
 }
 
 .btn,
