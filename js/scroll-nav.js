@@ -1,7 +1,9 @@
 const appHeader = document.querySelector("#app-header");
 const contentNavbar = document.querySelector("#content-navbar");
-const scrollThreshold = 12;
-let scrollAnchor = Math.max(0, window.scrollY);
+const scrollDirectionThreshold = 24;
+let accumulatedScrollDelta = 0;
+let scrollDirection = 0;
+let lastTouchY = null;
 let panelTrackingFrame = 0;
 
 function updatePanelTop() {
@@ -31,39 +33,66 @@ function trackPanelTop() {
     panelTrackingFrame = requestAnimationFrame(update);
 }
 
-function handleScroll() {
-    const maxScrollY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    const scrollY = Math.min(maxScrollY, Math.max(0, window.scrollY));
-    if (scrollY <= appHeader.offsetHeight) {
+function handleScrollIntent(deltaY) {
+    const direction = Math.sign(deltaY);
+    if (direction === 0) return;
+    if (direction !== scrollDirection) {
+        accumulatedScrollDelta = 0;
+        scrollDirection = direction;
+    }
+    accumulatedScrollDelta += deltaY;
+    if (window.scrollY <= appHeader.offsetHeight ||
+        accumulatedScrollDelta < -scrollDirectionThreshold) {
         document.body.classList.remove("navbar-hidden");
-        scrollAnchor = scrollY;
-    } else if (document.body.classList.contains("navbar-hidden")) {
-        scrollAnchor = Math.max(scrollAnchor, scrollY);
-        if (scrollAnchor - scrollY >= scrollThreshold) {
-            document.body.classList.remove("navbar-hidden");
-            scrollAnchor = scrollY;
-        }
-    } else {
-        scrollAnchor = Math.min(scrollAnchor, scrollY);
-        if (scrollY - scrollAnchor >= scrollThreshold &&
-            !appHeader.querySelector(":focus-visible")) {
-            document.body.classList.add("navbar-hidden");
-            scrollAnchor = scrollY;
-        }
+        accumulatedScrollDelta = 0;
+    } else if (accumulatedScrollDelta > scrollDirectionThreshold &&
+        !appHeader.querySelector(":focus-visible")) {
+        document.body.classList.add("navbar-hidden");
+        accumulatedScrollDelta = 0;
     }
     updatePanelTop();
 }
 
+window.addEventListener("wheel", event => handleScrollIntent(event.deltaY), { passive: true });
+window.addEventListener("touchstart", event => {
+    lastTouchY = event.touches.length === 1 ? event.touches[0].clientY : null;
+    accumulatedScrollDelta = 0;
+    scrollDirection = 0;
+}, { passive: true });
+window.addEventListener("touchmove", event => {
+    if (event.touches.length !== 1) {
+        lastTouchY = null;
+        return;
+    }
+    if (lastTouchY === null) return;
+    const touchY = event.touches[0].clientY;
+    handleScrollIntent(lastTouchY - touchY);
+    lastTouchY = touchY;
+}, { passive: true });
+function endTouch() {
+    lastTouchY = null;
+    accumulatedScrollDelta = 0;
+    scrollDirection = 0;
+}
+window.addEventListener("touchend", endTouch, { passive: true });
+window.addEventListener("touchcancel", endTouch, { passive: true });
+
 const headerSizeObserver = new ResizeObserver(updatePanelTop);
 headerSizeObserver.observe(appHeader);
 headerSizeObserver.observe(contentNavbar);
-window.addEventListener("scroll", handleScroll, { passive: true });
+window.addEventListener("scroll", () => {
+    if (window.scrollY <= 0) {
+        document.body.classList.remove("navbar-hidden");
+        accumulatedScrollDelta = 0;
+    }
+    updatePanelTop();
+}, { passive: true });
 window.addEventListener("resize", updatePanelTop);
 appHeader.addEventListener("transitionrun", trackPanelTop);
 contentNavbar.addEventListener("transitionrun", trackPanelTop);
 appHeader.addEventListener("focusin", () => {
     document.body.classList.remove("navbar-hidden");
-    scrollAnchor = Math.max(0, window.scrollY);
+    accumulatedScrollDelta = 0;
     updatePanelTop();
 });
 updatePanelTop();

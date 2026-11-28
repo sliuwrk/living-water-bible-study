@@ -15,7 +15,9 @@ provider.
 Use the book and chapter title to open the selector; it also supports keyboard
 navigation and Escape to close. Each module has a sticky toolbar; the Bible and
 resources share the book and chapter selector. The main navigation hides when
-scrolling down and reappears when scrolling up. The bookmarks/settings button
+scrolling down and reappears when scrolling up, following touch and wheel
+gestures rather than viewport changes from the mobile address bar.
+The bookmarks/settings button
 opens bookmarks, reading history, and settings. The panel sits beneath the main
 navigation and scrolls independently. On desktop, it shifts the content,
 toolbar, and footer to the right; on mobile it overlays them. The logo returns
