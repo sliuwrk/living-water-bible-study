@@ -8,6 +8,7 @@ export const appState = {
     currentVerse: 1,
     range: null,
     version: "unv",
+    fhlGb: localStorage.getItem("fhl-gb") === "1" ? 1 : 0,
 
     searchHistory: [],
     currentHighlightColor: 'reverse',
@@ -34,8 +35,8 @@ export function setCurrentBook(book, chapter, verse = 1, verseRange = null) {
 
 const _chapterCache = {};
 
-export function getChapter(book, chapter, version) {
-    const key = `${book.id}-${chapter}-${version}`;
+export function getChapter(book, chapter, version, gb = appState.fhlGb) {
+    const key = `${book.id}-${chapter}-${version}-${gb}`;
     return _chapterCache[key];
 }
 
@@ -45,8 +46,8 @@ export function getChapterText(book, chapter, version) {
     return records.map(v => stripHtml(v.bible_text)).join(" ");
 }
 
-export function addChapter(book, chapter, version, record) {
-    const key = `${book.id}-${chapter}-${version}`;
+export function addChapter(book, chapter, version, record, gb = appState.fhlGb) {
+    const key = `${book.id}-${chapter}-${version}-${gb}`;
     _chapterCache[key] = record;
 }
 

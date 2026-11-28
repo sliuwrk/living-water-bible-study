@@ -25,7 +25,7 @@ function renderBoxHighlight() {
     const highlights = getAllHighlights();
 
     if (highlights.length === 0) {
-        highlightBox.innerHTML = `<p class="text-muted">暂无书签</p>`;
+        highlightBox.innerHTML = `<p class="text-muted">暫無書籤</p>`;
         return;
     }
 
@@ -91,7 +91,7 @@ function renderBoxHistory() {
     const items = loadHistory().slice().reverse();
 
     if (items.length === 0) {
-        historyBox.innerHTML = `<p class="text-muted">暂无阅读记录。</p>`;
+        historyBox.innerHTML = `<p class="text-muted">暫無閱讀記錄。</p>`;
         return;
     }
 
@@ -101,7 +101,7 @@ function renderBoxHistory() {
              data-chapter="${h.chapter}">
             
             <a class="flex-grow-1 history-link">
-                ${h.bookName} ${h.chapter}
+                ${bibleBooks.find(book => book.id === Number(h.bookId))?.name || h.bookName} ${h.chapter}
             </a>
 
             <button class="btn btn-sm btn-outline-secondary delete-history ms-3 border-0">

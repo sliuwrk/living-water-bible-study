@@ -20,8 +20,11 @@ let _viewContainer = null;
 let view = null;
 
 // Cache HTML (NOT DOM)
-const strongCache = new Map();        // sn → html string
-const keywordCache = new Map();       // keyword → html string
+const strongCache = new Map();
+const strongVersesCache = new Map();
+const strongVersesRequests = new Map();
+const keywordCache = new Map();
+const converters = new Map();
 
 // ============================
 // ENTRY (ALWAYS FULL REBUILD)
@@ -76,16 +79,14 @@ function searchKeyword(q) {
 function insertPlaceholder(id) {
     viewBody.insertAdjacentHTML("beforeend", `
         <div id="${id}" class="text-muted p-2">
-            加载中...
+            加載中...
         </div>
     `);
+    return viewBody.lastElementChild;
 }
 
-function replacePlaceholder(id, html) {
-    const el = document.getElementById(id);
-    if (!el) return;
-
-    el.outerHTML = html;
+function replacePlaceholder(el, html) {
+    if (el.isConnected && viewBody.contains(el)) el.outerHTML = html;
 }
 
 // ============================
@@ -93,26 +94,31 @@ function replacePlaceholder(id, html) {
 // ============================
 
 function renderStrong(sn) {
+    const gb = appState.fhlGb;
+    const cacheKey = `${gb}:${sn}`;
 
     // cache hit
-    if (strongCache.has(sn)) {
-        viewBody.insertAdjacentHTML("beforeend", strongCache.get(sn));
-        let card = viewBody.querySelector(`[data-sn="${sn}"]`);
-        if (card.dataset.verseLoaded === "true") {
-            card.querySelector("[data-sn-search]").disabled = true;
+    if (strongCache.has(cacheKey)) {
+        viewBody.insertAdjacentHTML("beforeend", strongCache.get(cacheKey));
+        const card = viewBody.querySelector(`[data-sn="${sn}"]`);
+        if (strongVersesCache.has(cacheKey)) {
+            card.querySelector(`#sn-verses-${sn}`).innerHTML = strongVersesCache.get(cacheKey);
+            card.dataset.verseLoaded = "true";
         }
         return;
     }
 
-    const placeholderId = `placeholder-${sn}`;
-    insertPlaceholder(placeholderId);
+    const placeholder = insertPlaceholder(`placeholder-${sn}`);
 
     const isGreek = sn.toUpperCase().includes("G");
     const N = isGreek ? 0 : 1;
     const k = sn.replace(/[A-Z]/gi, "");
 
-    fetch(`https://bible.fhl.net/json/sd.php?gb=1&N=${N}&k=${k}`)
-        .then(r => r.json())
+    fetch(`https://bible.fhl.net/json/sd.php?gb=${gb}&N=${N}&k=${k}`)
+        .then(r => {
+            if (!r.ok) throw new Error(`Dictionary request failed: ${r.status}`);
+            return r.json();
+        })
         .then(data => {
 
             let html = "";
@@ -120,41 +126,45 @@ function renderStrong(sn) {
             if (!data.record || data.record.length === 0) {
                 html = `
                     <div class="alert alert-warning mb-2" data-sn="${sn}">
-                        未找到 Strong ${sn} 的字典资料。
+                        未找到 Strong ${sn} 的字典資料。
                     </div>
                 `;
             } else {
                 const rec = data.record[0];
 
                 html = `
-                    <div class="card shadow-sm border-top-1 mb-3" data-sn="${sn}" data-verse-loaded="false">
+                    <div class="card shadow-sm border-top-1 mb-3" data-sn="${sn}" data-gb="${gb}" data-verse-loaded="false">
                         <div class="card-header d-flex justify-content-between">
-                            <h6>${sn} ${rec.orig || ""}</h6>
-                            <div class="btn-group btn-group-sm" role="group">
+                            <h6>${sn} <bdi class="original-word" lang="${isGreek ? "grc" : "he"}" dir="${isGreek ? "ltr" : "rtl"}">${rec.orig || ""}</bdi></h6>
                             <button class="btn btn-sm btn-outline-secondary"
-                                data-sn-search="${sn}">
-                                搜索经文
-                            </button>
-                            <button class="btn btn-sm btn-outline-secondary"
+                                data-sn-toggle="${sn}"
                                 data-bs-toggle="collapse"
-                                data-bs-target="#sn-verses-${sn}">
-                                <i class="fa-solid fa-chevron-up"></i>
+                                data-bs-target="#sn-verses-${sn}"
+                                aria-controls="sn-verses-${sn}" aria-expanded="false" aria-label="展開或收起經文">
+                                <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
                             </button>
-                        </div>
                         </div>
                         <div class="card-body">
                             ${rec.dic_text ? `<p>${rec.dic_text}</p>` : ""}
                             ${rec.edic_text ? `<p class="text-muted">${rec.edic_text}</p>` : ""}
-                            <div id="sn-verses-${sn}" class="mt-3"></div>
+                            <div id="sn-verses-${sn}" class="collapse mt-3"></div>
                         </div>
                     </div>
                 `;
             }
 
-            strongCache.set(sn, html);
+            strongCache.set(cacheKey, html);
 
             // replace placeholder IN POSITION
-            replacePlaceholder(placeholderId, html);
+            replacePlaceholder(placeholder, html);
+        })
+        .catch(error => {
+            console.error(`Unable to load dictionary for ${sn}:`, error);
+            replacePlaceholder(placeholder, `
+                <div class="alert alert-danger mb-2" role="alert">
+                    字典資料加載失敗，請稍後再試。
+                </div>
+            `);
         });
 }
 
@@ -162,90 +172,121 @@ function renderStrong(sn) {
 // STRONG VERSES (CACHED)
 // ============================
 
-function loadStrongVerses(sn, btn) {
-
+async function loadStrongVerses(sn, btn) {
     const card = btn.closest("[data-sn]");
     const verses = card.querySelector(`#sn-verses-${sn}`);
+    const gb = Number(card.dataset.gb);
+    const cacheKey = `${gb}:${sn}`;
 
-    verses.innerHTML = `<div class="text-muted">加载中经文...</div>`;
+    if (card.dataset.verseLoaded === "true" || card.dataset.verseLoading === "true") return;
+    if (strongVersesCache.has(cacheKey)) {
+        verses.innerHTML = strongVersesCache.get(cacheKey);
+        card.dataset.verseLoaded = "true";
+        return;
+    }
+
+    card.dataset.verseLoading = "true";
+    verses.innerHTML = `<div class="text-muted">加載中經文...</div>`;
 
     const isGreek = sn.includes("G");
     const orig = isGreek ? 1 : 2;
     const k = sn.replace(/[A-Z]/gi, "");
 
-    fetch(`https://bible.fhl.net/json/se.php?orig=${orig}&q=${k}&gb=1`)
-        .then(r => r.json())
-        .then(data => {
+    if (!strongVersesRequests.has(cacheKey)) {
+        const request = fetch(`https://bible.fhl.net/json/se.php?orig=${orig}&q=${k}&gb=${gb}`)
+            .then(r => {
+                if (!r.ok) throw new Error(`Verse request failed: ${r.status}`);
+                return r.json();
+            })
+            .then(data => {
+                let html = "";
+                if (!data.record || data.record.length === 0) {
+                    html = `<div class="alert alert-info">沒有找到經文。</div>`;
+                } else {
+                    html = `<ol>`;
 
-            let html = "";
+                    for (const v of data.record) {
+                        let text = convertFhlTags(v.bible_text);
+                        text = highlightBeforeStrong(text, sn);
 
-            if (!data.record || data.record.length === 0) {
-                html = `<div class="alert alert-info">没有找到经文。</div>`;
-            } else {
-                html = `<ol>`;
+                        html += `
+                            <li>
+                                <div class="hide-strong">
+                                    (${v.chineses} ${v.chap}:${v.sec})
+                                    <span>${text}</span>
+                                </div>
+                            </li>
+                        `;
+                    }
 
-                for (const v of data.record) {
-                    let text = convertFhlTags(v.bible_text);
-                    text = highlightBeforeStrong(text, sn);
-
-                    html += `
-                        <li>
-                            <div class="hide-strong">
-                                (${v.chineses} ${v.chap}:${v.sec})
-                                <span>${text}</span>
-                            </div>
-                        </li>
-                    `;
+                    html += `</ol>`;
+                    html = parseCrossRefs(html);
                 }
+                strongVersesCache.set(cacheKey, html);
+                return html;
+            })
+            .finally(() => strongVersesRequests.delete(cacheKey));
+        strongVersesRequests.set(cacheKey, request);
+    }
 
-                html += `</ol>`;
-                html = parseCrossRefs(html);
-            }
-
-            verses.innerHTML = html;
-            card.dataset.verseLoaded = "true"; // mark as loaded
-            strongCache.set(sn, card.outerHTML); // update card with verses
-            requestAnimationFrame(() => {
-                card.scrollIntoView({ behavior: "smooth", block: "start" });
-            });
-        });
+    try {
+        verses.innerHTML = await strongVersesRequests.get(cacheKey);
+        card.dataset.verseLoaded = "true";
+    } catch (error) {
+        console.error(`Unable to load verses for ${sn}:`, error);
+        verses.innerHTML = `<div class="alert alert-danger" role="alert">經文加載失敗，請收起後重新展開以重試。</div>`;
+    } finally {
+        delete card.dataset.verseLoading;
+    }
 }
 
 // ============================
 // RENDER KEYWORD
 // ============================
 
-function renderKeyword(q) {
+async function renderKeyword(input) {
 
     if (appState.version === "net") {
         viewBody.insertAdjacentHTML("beforeend", `
             <div class="alert alert-warning mb-2">
-                NET API 不支持关键词搜索。请选择其他译本后重试；原文编号搜索仍可使用。
+                NET API 不支持關鍵詞搜索。請選擇其他譯本後重試；原文編號搜索仍可使用。
             </div>
         `);
         return;
     }
 
-    const cacheKey = `${appState.version}:${q}`;
-    if (keywordCache.has(cacheKey)) {
-        viewBody.insertAdjacentHTML("beforeend", keywordCache.get(cacheKey));
-        return;
-    }
+    const gb = appState.fhlGb;
+    const version = appState.version;
+    const placeholder = insertPlaceholder(`placeholder-kw-${input}`);
 
-    const placeholderId = `placeholder-kw-${q}`;
-    insertPlaceholder(placeholderId);
+    try {
+        if (!converters.has(gb)) {
+            const { Converter } = gb === 1
+                ? await import("opencc-js/t2cn")
+                : await import("opencc-js/cn2t");
+            converters.set(gb, gb === 1
+                ? Converter({ from: "tw", to: "cn" })
+                : Converter({ from: "cn", to: "tw" }));
+        }
+        if (!placeholder.isConnected) return;
+        const q = converters.get(gb)(input);
+        const cacheKey = `${gb}:${version}:${q}`;
+        if (keywordCache.has(cacheKey)) {
+            replacePlaceholder(placeholder, keywordCache.get(cacheKey));
+            return;
+        }
 
-    fetch(`https://bible.fhl.net/json/se.php?orig=0&q=${encodeURIComponent(q)}&gb=1&VERSION=${appState.version}`)
-        .then(r => r.json())
-        .then(data => {
-            let bodyHtml = "";
+        const response = await fetch(`https://bible.fhl.net/json/se.php?orig=0&q=${encodeURIComponent(q)}&gb=${gb}&VERSION=${version}`);
+        if (!response.ok) throw new Error(`Keyword request failed: ${response.status}`);
+        const data = await response.json();
+        let bodyHtml = "";
 
-            for (const v of data.record || []) {
+        for (const v of data.record || []) {
 
-                let text = convertFhlTags(v.bible_text);
-                text = highlightKeyword(text, q);
+            let text = convertFhlTags(v.bible_text);
+            text = highlightKeyword(text, q);
 
-                bodyHtml += `
+            bodyHtml += `
                     <li>
                         <div class="hide-strong">
                             (${v.chineses} ${v.chap}:${v.sec})
@@ -253,14 +294,14 @@ function renderKeyword(q) {
                         </div>
                     </li>
                 `;
-            }
+        }
 
-            bodyHtml = parseCrossRefs(bodyHtml);
+        bodyHtml = parseCrossRefs(bodyHtml);
 
-            const html = `
+        const html = `
                 <div class="card shadow-sm border-top-1 mb-3" data-kw="${q}">
                     <div class="card-header d-flex justify-content-between">
-                        <h6>「${q}」 (共 ${data.record_count || 0} 节)</h6>
+                        <h6>「${q}」 (共 ${data.record_count || 0} 節)</h6>
                         <button class="btn btn-sm btn-outline-secondary"
                             data-bs-toggle="collapse"
                             data-bs-target="#kw-body-${q}">
@@ -274,16 +315,16 @@ function renderKeyword(q) {
                 </div>
             `;
 
-            keywordCache.set(cacheKey, html);
-            replacePlaceholder(placeholderId, html);
-        })
-        .catch(() => {
-            replacePlaceholder(placeholderId, `
-                <div class="alert alert-danger mb-2" data-kw="${q}">
-                    搜索失败，请稍后再试。
-                </div>
-            `);
-        });
+        keywordCache.set(cacheKey, html);
+        replacePlaceholder(placeholder, html);
+    } catch (error) {
+        console.error("Unable to search for keyword:", error);
+        replacePlaceholder(placeholder, `
+            <div class="alert alert-danger mb-2" role="alert">
+                搜索失敗，請稍後再試。
+            </div>
+        `);
+    }
 }
 
 // ============================
@@ -295,7 +336,7 @@ function handleSearch() {
     const value = el.value.trim();
     if (!value) return;
 
-    if (/^[GHW]\d/i.test(value)) {
+    if (/^(?:W?[GH]|W)\d/i.test(value)) {
         searchStrongDefinition(value.toUpperCase());
     } else {
         searchKeyword(value);
@@ -306,13 +347,15 @@ function registerEvents() {
     if (!_viewEventsBound) {
         _viewEventsBound = true; // prevent multiple bindings
 
-        _viewContainer.addEventListener("click", (e) => {
-            const btn = e.target.closest("[data-sn-search]");
-            if (btn) {
-                loadStrongVerses(btn.dataset.snSearch, btn);
-                return;
+        viewBody.addEventListener("show.bs.collapse", (e) => {
+            const card = e.target.closest("[data-sn]");
+            const btn = card && card.querySelector("[data-sn-toggle]");
+            if (btn && e.target.id === `sn-verses-${btn.dataset.snToggle}`) {
+                loadStrongVerses(btn.dataset.snToggle, btn);
             }
+        });
 
+        _viewContainer.addEventListener("click", (e) => {
             if (e.target.id === "search-btn") {
                 handleSearch();
             }

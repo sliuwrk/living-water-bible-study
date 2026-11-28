@@ -62,7 +62,7 @@ function renderChapter(fromPopState = false) {
 // ============================
 function fetchChapter(cname, chapter, fromPopState) {
     setViewTitle(`<span>${appState.currentBook.name}</span> <small>第 ${chapter} 章</small>`);
-    view.verseBox.innerHTML = `<p>加载中...</p>`;
+    view.verseBox.innerHTML = `<p>加載中...</p>`;
 
     fetchSingleChapter(cname, chapter, fromPopState);
 }
@@ -76,7 +76,8 @@ function getCompareVersions() {
 }
 
 async function fetchVersionRecords(book, cname, chapter, version) {
-    const cached = getChapter(book, chapter, version);
+    const gb = appState.fhlGb;
+    const cached = getChapter(book, chapter, version, gb);
     if (cached) {
         return cached;
     }
@@ -105,15 +106,15 @@ async function fetchVersionRecords(book, cname, chapter, version) {
             sec: Number(row.verse),
             bible_text: row.text
         }));
-        addChapter(book, chapter, version, records);
+        addChapter(book, chapter, version, records, gb);
         return records;
     }
 
     const params = new URLSearchParams({
         version,
-        chineses: cname,
+        chineses: gb === 1 ? (book.simplifiedCname || cname) : cname,
         chap: chapter,
-        gb: 1,
+        gb,
         strong: version === "unv" ? 1 : 0
     });
 
@@ -124,7 +125,7 @@ async function fetchVersionRecords(book, cname, chapter, version) {
                 throw new Error("no-record");
             }
 
-            addChapter(book, chapter, version, data.record);
+            addChapter(book, chapter, version, data.record, gb);
             return data.record;
         });
 }
@@ -152,7 +153,7 @@ function fetchSingleChapter(cname, chapter, fromPopState) {
         })
         .catch(() => {
             if (isCurrentRequest()) {
-                verseBox.innerHTML = `<p>加载失败</p>`;
+                verseBox.innerHTML = `<p>加載失敗</p>`;
             }
         });
 }
@@ -235,13 +236,19 @@ function restoreHighlights() {
 // ============================
 function updateLabels() {
     view.versionLabel.textContent = bibleVersions[appState.version.toUpperCase()];
+    view.verseBox.lang = verseLanguage(appState.version, appState.fhlGb);
 
     view.audioPlayer.classList.toggle("d-none", appState.version !== "unv");
     view.versionAttribution.innerHTML = appState.version === "net"
         ? `NET Bible: <a href="https://netbible.com/" target="_blank" rel="noopener">New English Translation</a>,
             provided by <a href="https://labs.bible.org/api_web_service" target="_blank" rel="noopener">bible.org</a>.`
         : `${bibleVersions[appState.version.toUpperCase()]}:
-            经文来源：<a href="https://bible.fhl.net/" target="_blank" rel="noopener">信望愛聖經工具 (FHL)</a>。`;
+            經文來源：<a href="https://bible.fhl.net/" target="_blank" rel="noopener">信望愛聖經工具 (FHL)</a>。`;
+}
+
+function verseLanguage(version, gb) {
+    if (["esv", "kjv", "net"].includes(version)) return "en";
+    return gb === 1 ? "zh-Hans" : "zh-Hant";
 }
 
 // ============================
@@ -325,6 +332,7 @@ function toggleInlineCompare(verseNum) {
     const chapter = appState.currentChapter;
     const cname = appState.currentBook.cname;
     const book = booksByCname[cname];
+    const gb = appState.fhlGb;
     const versions = [
         "unv",
         ...getCompareVersions().filter(v => v !== "unv" && v !== appState.version)
@@ -333,7 +341,7 @@ function toggleInlineCompare(verseNum) {
     const panel = document.createElement("div");
     panel.className = "verse-inline-compare small border-start border-2 ps-3 py-1 mb-2 ms-2";
     panel.dataset.v = verse;
-    panel.innerHTML = `<p class="mb-0 text-body-secondary">加载中...</p>`;
+    panel.innerHTML = `<p class="mb-0 text-body-secondary">加載中...</p>`;
     row.after(panel);
 
     Promise.allSettled(
@@ -346,20 +354,20 @@ function toggleInlineCompare(verseNum) {
             panel.innerHTML = results
                 .map((result, index) => {
                     if (result.status === "rejected") {
-                        return `<p class="mb-1 text-danger">${versions[index].toUpperCase()} 加载失败</p>`;
+                        return `<p class="mb-1 text-danger">${versions[index].toUpperCase()} 加載失敗</p>`;
                     }
                     const item = result.value;
                     if (!item.row) return "";
                     return `
                     <div class="mb-1">
                         <a class="small text-secondary fw-semibold me-2 compare-version-link" data-compare-version="${item.version}">${item.version.toUpperCase()}</a>
-                        <span>${parseCrossRefs(convertFhlTags(item.row.bible_text))}</span>
+                        <span lang="${verseLanguage(item.version, gb)}">${parseCrossRefs(convertFhlTags(item.row.bible_text))}</span>
                     </div>
                 `;
-                }).join("") || `<p class="mb-0 text-body-secondary">无对照经文</p>`;
+                }).join("") || `<p class="mb-0 text-body-secondary">無對照經文</p>`;
         })
         .catch(() => {
-            panel.innerHTML = `<p class="mb-0 text-body-secondary">加载失败</p>`;
+            panel.innerHTML = `<p class="mb-0 text-body-secondary">加載失敗</p>`;
         });
 }
 

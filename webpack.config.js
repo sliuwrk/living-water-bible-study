@@ -10,7 +10,8 @@ module.exports = (env, argv) => {
 
         output: {
             path: path.resolve(__dirname, 'js'),
-            filename: 'lwbs.min.js'
+            filename: 'lwbs.min.js',
+            chunkFilename: '[id].[contenthash:8].js'
         },
 
         devtool: isProd ? false : 'source-map',

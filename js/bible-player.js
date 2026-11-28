@@ -44,7 +44,7 @@ class BiblePlayer {
             : "fa-play";
 
         const caption = isPlaying
-            ? "暂停"
+            ? "暫停"
             : "播放";
 
         const version = isPlaying
@@ -219,4 +219,11 @@ export function getBiblePlayer({
     }
 
     return _player;
+}
+
+export function resetBiblePlayer() {
+    if (_player) {
+        _player.reset();
+        _player._updateButton();
+    }
 }

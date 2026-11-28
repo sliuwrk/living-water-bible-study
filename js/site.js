@@ -4,6 +4,7 @@ import { bibleBooks, bookSections, sectionTitles } from "./bible-books.js";
 import { dom, selectHighlightColor, HIGHLIGHTS } from "./dom-helpers.js";
 import { appState, addSearch, setCurrentBook, loadSavedBook, popBibleView, getNoteInfo } from "./app-state.js";
 import { initBibleView, cancelBibleChapterLoad } from "./bible.js";
+import { resetBiblePlayer } from "./bible-player.js";
 import { initBookmarkView } from "./bookmark.js";
 import { initSearchView } from "./search.js";
 import { initNoteView, showNoteFor } from "./note.js";
@@ -50,7 +51,7 @@ async function loadView(page, { fromPopState = false } = {}) {
     }
 
     if (!viewTemplates.has(page)) {
-        const template = fetch(`/views/${page}.html?v=20261023.1312`)
+        const template = fetch(`/views/${page}.html?v=20261128.5`)
             .then(response => {
                 if (!response.ok) throw new Error(`View request failed: ${response.status}`);
                 return response.text();
@@ -71,10 +72,12 @@ async function loadView(page, { fromPopState = false } = {}) {
         if (page === "bible") cancelBibleChapterLoad();
         currentView = "";
         updateCurrentNavigation("");
-        document.getElementById("content-navbar").hidden = false;
-        viewTitle.textContent = "加载失败";
+        document.getElementById("content-navbar").hidden = true;
+        setSidebarOpen(false);
+        sidebarToggle.hidden = true;
+        viewTitle.textContent = "";
         viewMenu.replaceChildren();
-        viewBody.innerHTML = '<p role="alert">页面加载失败，请检查网络连接后使用上方导航重试。</p>';
+        viewBody.innerHTML = '<p role="alert">頁面加載失敗，請檢查網絡連接後使用上方導航重試。</p>';
         return;
     }
     if (loadId !== viewLoadId) return;
@@ -82,6 +85,8 @@ async function loadView(page, { fromPopState = false } = {}) {
     currentView = page;
     updateCurrentNavigation(page);
     document.getElementById("content-navbar").hidden = page === "home";
+    if (page !== "bible" && page !== "note") setSidebarOpen(false);
+    sidebarToggle.hidden = page !== "bible" && page !== "note";
 
     const vw = document.createElement("div");
     vw.innerHTML = html;
@@ -327,6 +332,21 @@ function registerEvents() {
         localStorage.setItem("fontSize", size);
     });
 
+    document.getElementById("fhl-script").addEventListener("change", e => {
+        const gb = Number(e.target.value);
+        if (gb !== 0 && gb !== 1) {
+            console.error("Invalid FHL script setting:", e.target.value);
+            e.target.value = String(appState.fhlGb);
+            return;
+        }
+        if (gb === appState.fhlGb) return;
+        appState.fhlGb = gb;
+        localStorage.setItem("fhl-gb", String(gb));
+        resetBiblePlayer();
+        if (currentView === "bible") initBibleView(viewRoot, { fromPopState: true });
+        if (currentView === "search") initSearchView(viewRoot);
+    });
+
     //
     // SIDEBAR BIBLE SELECTOR EVENTS
     //
@@ -427,6 +447,7 @@ function registerEvents() {
         if (
             tag === "INPUT" ||
             tag === "TEXTAREA" ||
+            tag === "SELECT" ||
             document.activeElement?.isContentEditable
         ) {
             return;
@@ -487,6 +508,7 @@ function restoreSettings() {
         // Sync slider position (strip "px")
     }
     document.getElementById('fontRange').value = parseInt(viewBody.style.fontSize);
+    document.getElementById("fhl-script").value = String(appState.fhlGb);
 }
 
 populateBooks();

@@ -1,14 +1,15 @@
-:root {
-    --app-navbar-height: 70px;
-}
-
 #app-header {
     display: flow-root;
     position: sticky;
     top: 0;
-    z-index: 1040;
-    flex-shrink: 0;
+    z-index: 1101;
     background-color: var(--bs-body-bg);
+}
+
+body.navbar-hidden #app-header {
+    transform: translateY(-100%);
+    opacity: 0;
+    pointer-events: none;
 }
 
 body {
@@ -18,14 +19,17 @@ body {
 }
 
 .app-navbar {
+    display: block;
     position: relative;
     flex-shrink: 0;
     margin-bottom: 0;
-    transition: margin-top .2s ease-in-out;
+    padding: 0;
 }
 
-body.app-navbar-hidden .app-navbar {
-    margin-top: calc(-1 * var(--app-navbar-height));
+.navbar-main {
+    min-height: var(--shell-header-height);
+    padding-top: .5rem;
+    padding-bottom: .5rem;
 }
 
 .app-navbar .navbar-brand {
@@ -33,74 +37,77 @@ body.app-navbar-hidden .app-navbar {
 }
 
 #content-navbar {
+    position: sticky;
+    top: var(--app-navbar-bottom, 0px);
+    z-index: 1100;
+    flex-shrink: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
     padding: .5rem 1.5rem;
-    background-color: var(--bs-body-bg);
+    background: var(--bs-body-bg);
+    border-bottom: 0;
 }
 
-#sidebar-col,
-#menu-col {
-    top: var(--app-header-height, 70px);
-}
-
-#sidebar-col {
-    height: calc(100vh - var(--app-header-height, 70px));
-}
-
-/* desktop: the menu starts right under the top navbar, beside the view navbar */
 @media (min-width: 768px) {
-    #menu-col {
-        top: var(--app-navbar-height, 70px);
-        transition: transform .3s ease, visibility .3s, top .2s ease-in-out;
-    }
-
-    body.app-navbar-hidden #menu-col {
-        top: 0;
-    }
-
-    #content-navbar {
-        transition: margin-left .3s ease;
-    }
-
     body.menu-open #content-navbar {
-        width: auto;
+        width: calc(100% - var(--menu-width));
+        margin-left: var(--menu-width);
+    }
+
+    body.menu-open footer {
         margin-left: var(--menu-width);
     }
 }
 
-@media (max-width: 767.98px) {
-    :root {
-        --app-navbar-height: 56px;
+@media (prefers-reduced-motion: no-preference) {
+    #app-header {
+        transition: transform .2s ease, opacity .2s ease;
     }
 
-    #sidebar-col,
-    #menu-col {
-        top: var(--app-header-height, 56px);
+    #content-navbar {
+        transition: margin-left .3s ease, width .3s ease;
     }
 
-    #sidebar-col {
-        height: auto;
+    footer {
+        transition: margin-left .3s ease;
     }
 }
 
-/* Single-row content navbar: the title is sized to match the button group */
-#content-navbar {
-    padding-top: .25rem;
-    padding-bottom: .25rem;
+#menu-col {
+    top: var(--app-navbar-bottom, 0px);
+    z-index: 1100;
+}
+
+#sidebar-col {
+    top: var(--app-header-height, 0px);
+    height: calc(100vh - var(--app-header-height, 0px));
+}
+
+@media (max-width: 767.98px) {
+    #sidebar-col {
+        height: auto;
+    }
 }
 
 .sidebar-toggle {
     cursor: pointer;
     user-select: none;
     flex: 0 1 auto;
-    align-self: stretch; /* same height as the button group */
     display: flex;
     align-items: center;
     gap: .4rem;
     min-width: 0;
-    padding: 0;
+    padding: .25rem 0;
     border: 0;
     background: transparent;
     color: var(--tabernacle-gold);
+}
+
+.sidebar-toggle[hidden] {
+    display: none;
 }
 
 .sidebar-toggle > i {
@@ -137,7 +144,11 @@ body.app-navbar-hidden .app-navbar {
 }
 
 #view-menu {
-    flex: 0 0 auto;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
 }
 
 #view-menu .btn {
@@ -192,15 +203,6 @@ body.app-navbar-hidden .app-navbar {
         min-width: 44px;
     }
 
-    #view-menu {
-        flex: 0 1 auto;
-        min-width: 0;
-    }
-
-    #content-navbar:has(#note-tabs) #view-menu {
-        flex: 0 0 auto;
-    }
-
     #search-input {
         min-width: 0;
     }
@@ -213,15 +215,5 @@ body.app-navbar-hidden .app-navbar {
     #view-menu .btn > i {
         font-size: .875rem;
         line-height: 1.5;
-    }
-}
-
-@media (max-width: 359.98px) {
-    #content-navbar:has(#note-tabs) .content-toolbar {
-        flex-wrap: wrap;
-    }
-
-    #content-navbar:has(#note-tabs) .sidebar-toggle {
-        flex-basis: 100%;
     }
 }

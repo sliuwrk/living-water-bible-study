@@ -13,11 +13,26 @@ for keyword searches. Strong's-number search continues to use the existing
 provider.
 
 Use the book and chapter title to open the selector; it also supports keyboard
-navigation and Escape to close. The bookmarks/settings button opens bookmarks,
-reading history, and settings. The logo returns to the home page.
+navigation and Escape to close. Each module has a sticky toolbar; the Bible and
+resources share the book and chapter selector. The main navigation hides when
+scrolling down and reappears when scrolling up. The bookmarks/settings button
+opens bookmarks, reading history, and settings. The panel sits beneath the main
+navigation and scrolls independently. On desktop, it shifts the content,
+toolbar, and footer to the right; on mobile it overlays them. The logo returns
+to the home page.
+
+The interface and study notes use Traditional Chinese. In settings, choose
+Traditional or Simplified Chinese for FHL Bible and dictionary results; the
+choice is saved on the device. Keyword search accepts either script.
+The site uses Noto Serif TC for Traditional scripture and Noto Serif SC for
+Simplified Bible text, Cormorant Garamond for headings,
+Noto Serif and Noto Serif Hebrew for original-language words, and Noto Sans TC
+for navigation and controls, with system font fallbacks. In word search results,
+the chevron loads verses on first expansion and then expands or collapses them.
 
 Build the production JavaScript bundle with:
 
 ```powershell
+npm install
 npm exec --yes --package=webpack@5 --package=webpack-cli -- webpack --mode production
 ```

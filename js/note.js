@@ -8,7 +8,7 @@ import { bibleBooks } from "./bible-books.js";
 const { viewBody } = dom;
 
 const _noteCache = {};
-const emptyNote = '<p class="text-muted">暂无笔记。</p>';
+const emptyNote = '<p class="text-muted">暫無筆記。</p>';
 
 let _viewEventBound = false;
 let viewContainer = null;
@@ -128,7 +128,7 @@ function updateNoteTitle() {
 
 function updatePinButton() {
     view.pinButton.innerHTML = appState.pinnedBook === null
-        ? `<i class="fa-solid fa-thumbtack"></i> 设为固定`
+        ? `<i class="fa-solid fa-thumbtack"></i> 設為固定`
         : `<i class="fa-solid fa-thumbtack fa-rotate-90"></i> 取消固定`;
 }
 

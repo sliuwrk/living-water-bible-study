@@ -6,7 +6,7 @@ export const dom = {
     sidebar: document.getElementById("sidebar-col"),
     menu: document.getElementById("menu-col"),
     viewContainer: document.getElementById("content-col"),
-    // view menus live in #app-header, outside #content-col
+    // View controls and content are outside the same container.
     viewRoot: document.body,
     viewBody: document.getElementById("view-body"),
     viewTitle: document.getElementById("view-title"),
@@ -26,17 +26,17 @@ export const HIGHLIGHTS = {
     gist: {
         key: "2",
         cssClass: "hl-gist",
-        label: "重点"
+        label: "重點"
     },
     reference: {
         key: "3",
         cssClass: "hl-reference",
-        label: "参考"
+        label: "參考"
     },
     keyword: {
         key: "4",
         cssClass: "hl-keyword",
-        label: "关键词"
+        label: "關鍵詞"
     },
     reverse: {
         key: "0",
@@ -467,9 +467,9 @@ function renderHighlightSelector() {
                 autocomplete="off">
 
             <label class="btn btn-outline-secondary"
-                   for="hl-${value}">
-                 <span class="badge rounded-pill hl-${value}-preview">&nbsp;</span>
-                ${h.label}
+                   for="hl-${value}" title="${h.label}">
+                 <span class="badge rounded-pill hl-${value}-preview" aria-hidden="true">&nbsp;</span>
+                <span class="visually-hidden">${h.label}</span>
             </label>
         `)
         .join("");
