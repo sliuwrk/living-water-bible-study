@@ -38,3 +38,6 @@ Build the production JavaScript bundle with:
 npm install
 npm exec --yes --package=webpack@5 --package=webpack-cli -- webpack --mode production
 ```
+
+Lazy-loaded JavaScript chunks are served from `/js/`. The explicit Webpack
+public path prevents injected analytics scripts from changing the chunk URLs.

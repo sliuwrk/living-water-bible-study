@@ -11,6 +11,7 @@ module.exports = (env, argv) => {
         output: {
             path: path.resolve(__dirname, 'js'),
             filename: 'lwbs.min.js',
+            publicPath: '/js/',
             chunkFilename: '[id].[contenthash:8].js'
         },
 
