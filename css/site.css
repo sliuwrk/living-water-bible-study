@@ -86,26 +86,20 @@ body {
     padding-top: 0;
 }
 
-/* main area fills remaining height */
-#main {
-    flex: 1 0 auto;
-    display: flex;
-}
-
-/* let Bootstrap container and row stretch */
-#main > .container-fluid {
+/* application layout fills the space between the header and footer */
+#app-layout {
     flex: 1 0 auto;
     display: flex;
     flex-direction: column;
 }
 
-#main > .container-fluid > .row {
+#app-layout > .row {
     flex: 1 0 auto;
     display: flex;
     min-height: 0;
 }
 
-#sidebar-col {
+#book-chapter-panel {
     position: fixed;
     top: 56px;
     left: 0;
@@ -122,7 +116,7 @@ body {
     transition: max-height .3s ease;
 }
 
-#sidebar-col.collapsed {
+#book-chapter-panel.collapsed {
     max-height: 0;
     border-bottom: none;
     overflow: hidden;
@@ -130,7 +124,7 @@ body {
 }
 
 /* left menu: bookmarks / history / settings, toggled by the navbar brand */
-#menu-col {
+#side-panel {
     position: fixed;
     top: 56px;
     bottom: 0;
@@ -145,23 +139,23 @@ body {
     transition: transform .3s ease, visibility .3s;
 }
 
-#menu-col.collapsed {
+#side-panel.collapsed {
     transform: translateX(-100%);
     visibility: hidden;
     pointer-events: none;
 }
 
-/* desktop: the menu pushes the content, and the bible panel drops down beside it */
+/* desktop: the menu pushes the content, and the book/chapter panel drops beside it */
 @media (min-width: 768px) {
-    #content-col {
+    #main-content {
         transition: margin-left .3s ease;
     }
 
-    #menu-col:not(.collapsed) ~ #content-col {
+    #side-panel:not(.collapsed) ~ #main-content {
         margin-left: var(--menu-width);
     }
 
-    #menu-col:not(.collapsed) ~ #sidebar-col {
+    #side-panel:not(.collapsed) ~ #book-chapter-panel {
         left: var(--menu-width);
         width: calc(100vw - var(--menu-width));
         max-width: none;
@@ -170,14 +164,14 @@ body {
 
 
 /* content column stretches */
-#content-col {
+#main-content {
     display: flex;
     flex-direction: column;
     min-height: 0;
 }
 
-/* view-body stretches, no inner scroll */
-#view-body {
+/* view-content stretches, no inner scroll */
+#view-content {
     flex: 1 0 auto;
     min-height: 0;
     overflow: visible;
@@ -224,7 +218,7 @@ footer {
     background-size:contain;
 }
 
-#sidebar-col.collapsed~#content-col {
+#book-chapter-panel.collapsed~#main-content {
     flex: 1 1 100%;
     max-width: 100%;
 }
@@ -244,8 +238,8 @@ footer {
     color: var(--bs-primary);
 }
 
-#sidebar-col .list-group,
-#menu-col .list-group {
+#book-chapter-panel .list-group,
+#side-panel .list-group {
     background: transparent;
     border: none;
 }
@@ -467,14 +461,14 @@ mark.hl-keyword {
     padding-top: 1rem !important;
 }
 
-#view-body > .card.border-top-1 {
+#view-content > .card.border-top-1 {
     border: 0;
     border-top: 3px solid var(--bg-active);
 }
 
-#view-body > .card.border-top-1 .card-header,
-#view-body > .card.border-top-1 .card-body,
-#view-body > .card.border-top-1 .card {
+#view-content > .card.border-top-1 .card-header,
+#view-content > .card.border-top-1 .card-body,
+#view-content > .card.border-top-1 .card {
     border: 0;
 }
 
@@ -594,7 +588,7 @@ body {
     background: var(--bs-body-bg);
 }
 
-body:has(#view-body > .home-shell) {
+body:has(#view-content > .home-shell) {
     background:
         radial-gradient(circle at 80% -20%, rgba(76, 111, 234, .14), transparent 32rem),
         var(--bs-body-bg);
@@ -694,7 +688,7 @@ body:has(#view-body > .home-shell) {
     letter-spacing: .04em;
 }
 
-#view-body {
+#view-content {
     width: 100%;
 }
 
@@ -967,7 +961,7 @@ body:has(#view-body > .home-shell) {
         grid-template-columns: 1fr;
     }
 
-    #content-col {
+    #main-content {
         padding-inline: 1rem !important;
     }
 }

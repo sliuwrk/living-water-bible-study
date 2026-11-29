@@ -5,7 +5,7 @@ import { dom, setViewTitle, parseCrossRefs, createCardForTable, updateXrefs } fr
 
 import { bibleBooks } from "./bible-books.js";
 
-const { viewBody } = dom;
+const { viewContent } = dom;
 
 const _noteCache = {};
 const emptyNote = '<p class="text-muted">暫無筆記。</p>';
@@ -34,7 +34,7 @@ function initNoteView(container) {
 
 function getDom() {
     return {
-        notesContainer: viewBody,
+        notesContainer: viewContent,
         pinButton: viewContainer.querySelector("#toggle-pin"),
         tabs: Array.from(document.querySelectorAll("#note-tabs [data-note-tab]"))
     };

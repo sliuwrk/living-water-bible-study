@@ -13,7 +13,7 @@ import {
     parseCrossRefs
 } from "./dom-helpers.js";
 
-const { viewBody } = dom;
+const { viewContent } = dom;
 
 let _viewEventsBound = false;
 let _viewContainer = null;
@@ -37,7 +37,7 @@ function initSearchView(container) {
     // refresh dom
     view = getDom();
 
-    viewBody.innerHTML = "";
+    viewContent.innerHTML = "";
 
     for (const item of appState.searchHistory) {
         if (item.type === "strong") {
@@ -77,16 +77,16 @@ function searchKeyword(q) {
 // helpers
 // ============================
 function insertPlaceholder(id) {
-    viewBody.insertAdjacentHTML("beforeend", `
+    viewContent.insertAdjacentHTML("beforeend", `
         <div id="${id}" class="text-muted p-2">
             加載中...
         </div>
     `);
-    return viewBody.lastElementChild;
+    return viewContent.lastElementChild;
 }
 
 function replacePlaceholder(el, html) {
-    if (el.isConnected && viewBody.contains(el)) el.outerHTML = html;
+    if (el.isConnected && viewContent.contains(el)) el.outerHTML = html;
 }
 
 // ============================
@@ -99,8 +99,8 @@ function renderStrong(sn) {
 
     // cache hit
     if (strongCache.has(cacheKey)) {
-        viewBody.insertAdjacentHTML("beforeend", strongCache.get(cacheKey));
-        const card = viewBody.querySelector(`[data-sn="${sn}"]`);
+        viewContent.insertAdjacentHTML("beforeend", strongCache.get(cacheKey));
+        const card = viewContent.querySelector(`[data-sn="${sn}"]`);
         if (strongVersesCache.has(cacheKey)) {
             card.querySelector(`#sn-verses-${sn}`).innerHTML = strongVersesCache.get(cacheKey);
             card.dataset.verseLoaded = "true";
@@ -247,7 +247,7 @@ async function loadStrongVerses(sn, btn) {
 async function renderKeyword(input) {
 
     if (appState.version === "net") {
-        viewBody.insertAdjacentHTML("beforeend", `
+        viewContent.insertAdjacentHTML("beforeend", `
             <div class="alert alert-warning mb-2">
                 NET API 不支持關鍵詞搜索。請選擇其他譯本後重試；原文編號搜索仍可使用。
             </div>
@@ -347,7 +347,7 @@ function registerEvents() {
     if (!_viewEventsBound) {
         _viewEventsBound = true; // prevent multiple bindings
 
-        viewBody.addEventListener("show.bs.collapse", (e) => {
+        viewContent.addEventListener("show.bs.collapse", (e) => {
             const card = e.target.closest("[data-sn]");
             const btn = card && card.querySelector("[data-sn-toggle]");
             if (btn && e.target.id === `sn-verses-${btn.dataset.snToggle}`) {

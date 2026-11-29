@@ -40,23 +40,19 @@ body {
     position: sticky;
     top: var(--app-navbar-bottom, 0px);
     z-index: 1100;
-    flex-shrink: 0;
+    flex: 0 0 auto;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: .5rem;
-    padding: .5rem 1.5rem;
+    width: 100%;
+    padding: .5rem 0;
     background: var(--bs-body-bg);
     border-bottom: 0;
 }
 
 @media (min-width: 768px) {
-    body.menu-open #content-navbar {
-        width: calc(100% - var(--menu-width));
-        margin-left: var(--menu-width);
-    }
-
     body.menu-open footer {
         margin-left: var(--menu-width);
     }
@@ -67,27 +63,23 @@ body {
         transition: transform .2s ease, opacity .2s ease;
     }
 
-    #content-navbar {
-        transition: margin-left .3s ease, width .3s ease;
-    }
-
     footer {
         transition: margin-left .3s ease;
     }
 }
 
-#menu-col {
+#side-panel {
     top: var(--app-navbar-bottom, 0px);
     z-index: 1100;
 }
 
-#sidebar-col {
+#book-chapter-panel {
     top: var(--app-header-height, 0px);
     height: calc(100vh - var(--app-header-height, 0px));
 }
 
 @media (max-width: 767.98px) {
-    #sidebar-col {
+    #book-chapter-panel {
         height: auto;
     }
 }
@@ -143,7 +135,7 @@ body {
     letter-spacing: 0;
 }
 
-#view-menu {
+#view-actions {
     flex: 1 1 auto;
     flex-wrap: wrap;
     align-items: center;
@@ -151,7 +143,7 @@ body {
     min-width: 0;
 }
 
-#view-menu .btn {
+#view-actions .btn {
     white-space: nowrap;
 }
 
@@ -173,11 +165,6 @@ body {
 }
 
 @media (max-width: 767.98px) {
-    #content-navbar {
-        padding-left: .75rem;
-        padding-right: .75rem;
-    }
-
     #note-tabs {
         gap: 0;
     }
@@ -190,7 +177,7 @@ body {
     }
 
     .sidebar-toggle,
-    #view-menu .btn,
+    #view-actions .btn,
     #search-input {
         min-height: 44px;
     }
@@ -199,7 +186,7 @@ body {
         min-width: 44px;
     }
 
-    #view-menu .btn {
+    #view-actions .btn {
         min-width: 44px;
     }
 
@@ -208,11 +195,11 @@ body {
     }
 
     /* icon-only buttons; text-only buttons (e.g. version dropdown) keep their label */
-    #view-menu .btn:has(> i) {
+    #view-actions .btn:has(> i) {
         font-size: 0;
     }
 
-    #view-menu .btn > i {
+    #view-actions .btn > i {
         font-size: .875rem;
         line-height: 1.5;
     }

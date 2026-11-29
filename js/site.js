@@ -10,9 +10,9 @@ import { initSearchView } from "./search.js";
 import { initNoteView, showNoteFor } from "./note.js";
 import { loadHistory } from "./store.js";
 
-const { viewContainer, viewRoot, viewBody, viewMenu, viewTitle, sidebar, menu, selectorOT, selectorNT } = dom;
+const { viewContainer, viewContent, viewActions, viewTitle, bookChapterPanel, sidePanel, selectorOT, selectorNT } = dom;
 const sidebarToggle = document.getElementById("sidebar-toggle");
-const menuToggle = document.getElementById("menu-toggle");
+const sidePanelToggle = document.getElementById("menu-toggle");
 
 // ============================
 // STATE
@@ -76,8 +76,8 @@ async function loadView(page, { fromPopState = false } = {}) {
         setSidebarOpen(false);
         sidebarToggle.hidden = true;
         viewTitle.textContent = "";
-        viewMenu.replaceChildren();
-        viewBody.innerHTML = '<p role="alert">頁面加載失敗，請檢查網絡連接後使用上方導航重試。</p>';
+        viewActions.replaceChildren();
+        viewContent.innerHTML = '<p role="alert">頁面加載失敗，請檢查網絡連接後使用上方導航重試。</p>';
         return;
     }
     if (loadId !== viewLoadId) return;
@@ -93,13 +93,13 @@ async function loadView(page, { fromPopState = false } = {}) {
 
     // extract sections
     const title = vw.querySelector(`section[name="view-title"]`);
-    const menu = vw.querySelector(`section[name="view-menu"]`);
-    const body = vw.querySelector(`section[name="view-body"]`);
+    const menu = vw.querySelector(`section[name="view-actions"]`);
+    const body = vw.querySelector(`section[name="view-content"]`);
 
     // inject into layout
     viewTitle.textContent = title ? title.textContent.trim() : "";
-    viewMenu.innerHTML = menu ? menu.innerHTML : "";
-    viewBody.innerHTML = body ? body.innerHTML : "";
+    viewActions.innerHTML = menu ? menu.innerHTML : "";
+    viewContent.innerHTML = body ? body.innerHTML : "";
 
     // init view AFTER DOM injection
     initView(page, fromPopState);
@@ -123,15 +123,15 @@ function updateCurrentNavigation(page) {
 function initView(page, fromPopState) {
     switch (page) {
         case "bible":
-            initBibleView(viewRoot, { fromPopState });
+            initBibleView(viewContainer, { fromPopState });
             break;
 
         case "search":
-            initSearchView(viewRoot);
+            initSearchView(viewContainer);
             break;
 
         case "note":
-            initNoteView(viewRoot);
+            initNoteView(viewContainer);
             break;
 
         case "home":
@@ -162,13 +162,13 @@ const actions = {
 
     "toggle-sidebar": (e) => {
         e.preventDefault();
-        const open = sidebar.classList.contains("collapsed") || !sidebarPinned;
+        const open = bookChapterPanel.classList.contains("collapsed") || !sidebarPinned;
         setSidebarOpen(open, { pinned: open });
     },
 
     "toggle-menu": (e) => {
         e.preventDefault();
-        const open = menu.classList.contains("collapsed");
+        const open = sidePanel.classList.contains("collapsed");
         setMenuOpen(open);
         if (open && !desktopSidebar.matches) setSidebarOpen(false);
     }
@@ -242,18 +242,18 @@ function collapseUI() {
 }
 
 function setMenuOpen(open) {
-    menu.classList.toggle("collapsed", !open);
+    sidePanel.classList.toggle("collapsed", !open);
     document.body.classList.toggle("menu-open", open);
-    menuToggle.setAttribute("aria-expanded", String(open));
+    sidePanelToggle.setAttribute("aria-expanded", String(open));
 }
 
 function setSidebarOpen(open, { pinned = false } = {}) {
-    if (!open && sidebar.contains(document.activeElement)) {
+    if (!open && bookChapterPanel.contains(document.activeElement)) {
         sidebarToggle.focus({ preventScroll: true });
     }
     sidebarPinned = open && pinned;
-    sidebar.classList.toggle("collapsed", !open);
-    sidebar.inert = !open;
+    bookChapterPanel.classList.toggle("collapsed", !open);
+    bookChapterPanel.inert = !open;
     sidebarToggle.setAttribute("aria-expanded", String(open));
     if (open && !desktopSidebar.matches) setMenuOpen(false);
 }
@@ -263,23 +263,23 @@ function registerEvents() {
 
     document.querySelector(".skip-link").addEventListener("click", (e) => {
         e.preventDefault();
-        const main = document.getElementById("main");
+        const main = document.getElementById("main-content");
         main.focus({ preventScroll: true });
         main.scrollIntoView();
     });
 
-    [sidebarToggle, sidebar].forEach(element => {
+    [sidebarToggle, bookChapterPanel].forEach(element => {
         element.addEventListener("pointerenter", (e) => {
             if (!desktopSidebar.matches || e.pointerType !== "mouse") return;
             window.clearTimeout(sidebarCloseTimer);
-            if (sidebar.classList.contains("collapsed")) setSidebarOpen(true);
+            if (bookChapterPanel.classList.contains("collapsed")) setSidebarOpen(true);
         });
 
         element.addEventListener("pointerleave", (e) => {
             if (!desktopSidebar.matches || e.pointerType !== "mouse") return;
             window.clearTimeout(sidebarCloseTimer);
             sidebarCloseTimer = window.setTimeout(() => {
-                if (desktopSidebar.matches && !sidebarPinned && !sidebar.contains(document.activeElement) &&
+                if (desktopSidebar.matches && !sidebarPinned && !bookChapterPanel.contains(document.activeElement) &&
                     document.activeElement !== sidebarToggle) collapseUI();
             }, 180);
         });
@@ -327,7 +327,7 @@ function registerEvents() {
 
     document.getElementById('fontRange').addEventListener('input', e => {
         const size = e.target.value + "px";
-        viewBody.style.fontSize = size;
+        viewContent.style.fontSize = size;
 
         localStorage.setItem("fontSize", size);
     });
@@ -343,14 +343,14 @@ function registerEvents() {
         appState.fhlGb = gb;
         localStorage.setItem("fhl-gb", String(gb));
         resetBiblePlayer();
-        if (currentView === "bible") initBibleView(viewRoot, { fromPopState: true });
-        if (currentView === "search") initSearchView(viewRoot);
+        if (currentView === "bible") initBibleView(viewContainer, { fromPopState: true });
+        if (currentView === "search") initSearchView(viewContainer);
     });
 
     //
     // SIDEBAR BIBLE SELECTOR EVENTS
     //
-    sidebar.addEventListener("click", (e) => {
+    bookChapterPanel.addEventListener("click", (e) => {
 
         // BOOK CLICK → toggle chapter box
         const selBook = e.target.closest(".book-item");
@@ -432,12 +432,12 @@ function registerEvents() {
         document.dispatchEvent(new CustomEvent("go-to-bible"));
     });
 
-    viewContainer.addEventListener("click", e => {
+    viewContent.addEventListener("click", e => {
         collapseUI();
     });
 
     document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && !sidebar.classList.contains("collapsed")) {
+        if (e.key === "Escape" && !bookChapterPanel.classList.contains("collapsed")) {
             setSidebarOpen(false);
             sidebarToggle.focus();
             return;
@@ -504,10 +504,10 @@ function restoreSettings() {
     const savedFontSize = localStorage.getItem("fontSize");
 
     if (savedFontSize) {
-        viewBody.style.fontSize = savedFontSize;
+        viewContent.style.fontSize = savedFontSize;
         // Sync slider position (strip "px")
     }
-    document.getElementById('fontRange').value = parseInt(viewBody.style.fontSize);
+    document.getElementById('fontRange').value = parseInt(viewContent.style.fontSize);
     document.getElementById("fhl-script").value = String(appState.fhlGb);
 }
 

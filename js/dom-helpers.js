@@ -3,14 +3,12 @@ import { bibleBooks, booksByCname } from "./bible-books.js";
 import { appState, getXrefs  } from "./app-state.js"
 
 export const dom = {
-    sidebar: document.getElementById("sidebar-col"),
-    menu: document.getElementById("menu-col"),
-    viewContainer: document.getElementById("content-col"),
-    // View controls and content are outside the same container.
-    viewRoot: document.body,
-    viewBody: document.getElementById("view-body"),
+    bookChapterPanel: document.getElementById("book-chapter-panel"),
+    sidePanel: document.getElementById("side-panel"),
+    viewContainer: document.getElementById("main-content"),
+    viewContent: document.getElementById("view-content"),
     viewTitle: document.getElementById("view-title"),
-    viewMenu: document.getElementById("view-menu"),
+    viewActions: document.getElementById("view-actions"),
     highlightBox: document.getElementById("highlight-box"),
     historyBox: document.getElementById("history-box"),
     selectorOT: document.querySelector("#selector-ot"),
