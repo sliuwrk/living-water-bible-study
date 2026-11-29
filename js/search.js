@@ -39,6 +39,15 @@ function initSearchView(container) {
 
     viewContent.innerHTML = "";
 
+    if (appState.version === "net" && appState.searchHistory.some(item => item.type === "keyword")) {
+        viewContent.insertAdjacentHTML("beforeend", `
+            <div class="alert alert-warning alert-dismissible fade show mb-2" role="alert">
+                NET API 不支持關鍵詞搜索，以下結果改用和合本。
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="關閉"></button>
+            </div>
+        `);
+    }
+
     for (const item of appState.searchHistory) {
         if (item.type === "strong") {
             renderStrong(item.value);
@@ -246,17 +255,8 @@ async function loadStrongVerses(sn, btn) {
 
 async function renderKeyword(input) {
 
-    if (appState.version === "net") {
-        viewContent.insertAdjacentHTML("beforeend", `
-            <div class="alert alert-warning mb-2">
-                NET API 不支持關鍵詞搜索。請選擇其他譯本後重試；原文編號搜索仍可使用。
-            </div>
-        `);
-        return;
-    }
-
     const gb = appState.fhlGb;
-    const version = appState.version;
+    const version = appState.version === "net" ? "unv" : appState.version;
     const placeholder = insertPlaceholder(`placeholder-kw-${input}`);
 
     try {

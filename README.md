@@ -8,9 +8,9 @@ in memory. NET read-aloud uses English browser text-to-speech.
 The Bible view attributes the selected version's text provider: bible.org for
 NET and [FHL Bible tools](https://bible.fhl.net/) for the other versions.
 
-The NET passage API does not provide keyword search; select another version
-for keyword searches. Strong's-number search continues to use the existing
-provider.
+The NET passage API does not provide keyword search; keyword searches use the
+Union Version when NET is selected. Strong's-number search continues to use
+the existing provider.
 
 Use the book and chapter title to open the selector; it also supports keyboard
 navigation and Escape to close. Each module has a sticky toolbar; the Bible and
