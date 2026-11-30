@@ -1,4 +1,4 @@
-# livingwaterbiblestudy
+# living-water-bible-study
 
 The Bible view supports NET (New English Translation) through the
 [bible.org passage API](https://labs.bible.org/api_web_service), both as a main
