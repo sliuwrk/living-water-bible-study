@@ -429,7 +429,7 @@ export function updateResponsiveTables() {
 
 // logo helpers
 export async function createLogo() {
-    const svg = await fetch('/img/logo.svg')
+    const svg = await fetch('img/logo.svg')
         .then(r => r.text());
 
     const logoContainer = document.querySelector(".navbar-brand");

@@ -39,5 +39,6 @@ npm install
 npm exec --yes --package=webpack@5 --package=webpack-cli -- webpack --mode production
 ```
 
-Lazy-loaded JavaScript chunks are served from `/js/`. The explicit Webpack
-public path prevents injected analytics scripts from changing the chunk URLs.
+Lazy-loaded JavaScript chunks are served from the `js/` directory relative to
+the page. This explicit Webpack public path prevents injected analytics
+scripts from changing chunk URLs while supporting GitHub Pages project sites.
