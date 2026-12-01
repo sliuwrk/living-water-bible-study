@@ -51,7 +51,7 @@ async function loadView(page, { fromPopState = false } = {}) {
     }
 
     if (!viewTemplates.has(page)) {
-        const template = fetch(`/views/${page}.html?v=20261128.5`)
+        const template = fetch(`views/${page}.html?v=20261128.5`)
             .then(response => {
                 if (!response.ok) throw new Error(`View request failed: ${response.status}`);
                 return response.text();
