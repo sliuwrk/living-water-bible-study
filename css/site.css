@@ -48,7 +48,7 @@
     --bg-active: #d4af3738;
     --bg-active-secondary: #5C6275;
     --interactive-hover-bg: rgba(255, 255, 255, .16);
-    --menu-width: 320px;
+    --menu-width: 260px;
 }
 
 html, body {
@@ -182,7 +182,13 @@ body {
 footer {
     flex-shrink: 0;
     margin-top: auto;
-    border-top: 3px solid var(--tabernacle-gold);
+    background-color: #1A1620;
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+}
+
+footer small {
+    color: #888;
 }
 
 .navbar {
