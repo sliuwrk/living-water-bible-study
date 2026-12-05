@@ -21,7 +21,9 @@ The bookmarks/settings button
 opens bookmarks, reading history, and settings. The panel sits beneath the main
 navigation and scrolls independently. On desktop, it shifts the content,
 toolbar, and footer to the right; on mobile it overlays them. The logo returns
-to the home page.
+to the home page. Settings can open a printable bookmark page grouped by
+highlight category, using abbreviated Bible references and condensed
+consecutive verse ranges.
 
 The interface and study notes use Traditional Chinese. In settings, choose
 Traditional or Simplified Chinese for FHL Bible and dictionary results; the
