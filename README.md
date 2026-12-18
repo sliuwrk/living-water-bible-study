@@ -13,8 +13,9 @@ Union Version when NET is selected. Strong's-number search continues to use
 the existing provider.
 
 Use the book and chapter title to open the selector; it also supports keyboard
-navigation and Escape to close. Each module has a sticky toolbar; the Bible and
-resources share the book and chapter selector. The main navigation hides when
+navigation and Escape to close. On mobile, the selector fits below the toolbar
+and scrolls independently without hiding the main navigation. Each module has a
+sticky toolbar; the Bible and resources share the book and chapter selector. The main navigation hides when
 scrolling down and reappears when scrolling up, following touch and wheel
 gestures rather than viewport changes from the mobile address bar.
 The bookmarks/settings button

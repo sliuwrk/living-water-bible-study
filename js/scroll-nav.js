@@ -53,9 +53,15 @@ function handleScrollIntent(deltaY) {
     updatePanelTop();
 }
 
-window.addEventListener("wheel", event => handleScrollIntent(event.deltaY), { passive: true });
+function isPanelGesture(event) {
+    return event.target instanceof Element && !!event.target.closest("#book-chapter-panel, #side-panel");
+}
+
+window.addEventListener("wheel", event => {
+    if (!isPanelGesture(event)) handleScrollIntent(event.deltaY);
+}, { passive: true });
 window.addEventListener("touchstart", event => {
-    lastTouchY = event.touches.length === 1 ? event.touches[0].clientY : null;
+    lastTouchY = !isPanelGesture(event) && event.touches.length === 1 ? event.touches[0].clientY : null;
     accumulatedScrollDelta = 0;
     scrollDirection = 0;
 }, { passive: true });
